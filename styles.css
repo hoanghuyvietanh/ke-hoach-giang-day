@@ -322,6 +322,51 @@ label[tabindex]:focus-visible,
   border-color: var(--accent);
 }
 
+/* Holiday toggle buttons in Step 1 */
+.holiday-row {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid #e6ecf4;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.holiday-buttons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 680px;
+}
+
+.holiday-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.holiday-btn:hover {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.holiday-btn.active {
+  background: #b91c1c;
+  color: #ffffff;
+  border-color: #991b1b;
+}
+
+.holiday-hint {
+  margin-top: 2px;
+}
+
 /* Form fields */
 .field-group {
   display: flex;
@@ -707,6 +752,40 @@ label[tabindex]:focus-visible,
   border-color: #60a5fa;
 }
 
+/* Non-destructive holiday overlay inside table */
+.row-yellow th.is-holiday-th {
+  background: #fde047;
+  color: #991b1b;
+}
+
+.sub-header.is-holiday-subhdr {
+  color: #94a3b8;
+  font-weight: 400;
+  border-bottom-color: transparent;
+}
+
+.editable-td.is-holiday-cell {
+  vertical-align: middle !important;
+  text-align: center;
+}
+
+.editable-td.is-holiday-cell > .cell-tools,
+.editable-td.is-holiday-cell > .cell-textarea {
+  display: none !important;
+}
+
+.holiday-overlay {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72px;
+  font-family: "Times New Roman", Times, serif;
+  font-size: 17px;
+  font-weight: 700;
+  color: #991b1b;
+  letter-spacing: 0.5px;
+}
+
 /* Modal */
 .modal-backdrop {
   position: fixed;
@@ -868,5 +947,10 @@ label[tabindex]:focus-visible,
 
   .week-buttons {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .holiday-buttons {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
   }
 }

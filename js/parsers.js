@@ -727,5 +727,6 @@ export function buildDefaultWeekPlan({
     afternoon_activities: afternoonActivities,
     ece_practice: { ...vnDays },
     playtime,
+    holidays: { mon: false, tue: false, wed: false, thu: false, fri: false },
   };
 }

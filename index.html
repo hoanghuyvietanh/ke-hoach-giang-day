@@ -78,6 +78,20 @@
           </select>
         </div>
       </div>
+
+      <div class="holiday-row">
+        <span class="field-label" id="holidayGroupLabel">Ngày nghỉ lễ</span>
+        <div class="holiday-buttons" role="group" aria-labelledby="holidayGroupLabel">
+          <button type="button" class="holiday-btn" data-holiday-day="mon" aria-pressed="false">Thứ 2</button>
+          <button type="button" class="holiday-btn" data-holiday-day="tue" aria-pressed="false">Thứ 3</button>
+          <button type="button" class="holiday-btn" data-holiday-day="wed" aria-pressed="false">Thứ 4</button>
+          <button type="button" class="holiday-btn" data-holiday-day="thu" aria-pressed="false">Thứ 5</button>
+          <button type="button" class="holiday-btn" data-holiday-day="fri" aria-pressed="false">Thứ 6</button>
+        </div>
+        <p class="helper-text holiday-hint">
+          Bấm chọn ngày nghỉ để cột đó hiện <strong>NGHỈ LỄ</strong> (bài đã soạn không bị mất, bấm tắt lại sẽ hiện nguyên).
+        </p>
+      </div>
     </section>
 
     <!-- MỤC GẬP (a): THAY GIÁO ÁN HOẶC LINK TIẾNG ANH MỚI -->
@@ -211,11 +225,11 @@
             <!-- Row 4: Day Headers -->
             <tr class="row-yellow">
               <th colspan="2">Thời gian</th>
-              <th>Thứ 2</th>
-              <th>Thứ 3</th>
-              <th>Thứ 4</th>
-              <th>Thứ 5</th>
-              <th>Thứ 6</th>
+              <th data-day-th="mon">Thứ 2</th>
+              <th data-day-th="tue">Thứ 3</th>
+              <th data-day-th="wed">Thứ 4</th>
+              <th data-day-th="thu">Thứ 5</th>
+              <th data-day-th="fri">Thứ 6</th>
             </tr>
 
             <!-- Row 5: 7h00-7h30 -->
@@ -276,11 +290,11 @@
             <!-- Row 13-14: Morning Activities -->
             <tr>
               <td rowspan="2" class="time-cell"><input class="time-input" data-time="morning_act" value="9h45 - 10h15" aria-label="Giờ hoạt động tập thể sáng" /></td>
-              <td class="sub-header">Hoạt động tập thể</td>
-              <td class="sub-header">Hoạt động tập thể</td>
-              <td class="sub-header">Hoạt động tập thể</td>
-              <td class="sub-header">Hoạt động tập thể</td>
-              <td class="sub-header">Hoạt động tập thể</td>
+              <td class="sub-header" data-day-subhdr="mon">Hoạt động tập thể</td>
+              <td class="sub-header" data-day-subhdr="tue">Hoạt động tập thể</td>
+              <td class="sub-header" data-day-subhdr="wed">Hoạt động tập thể</td>
+              <td class="sub-header" data-day-subhdr="thu">Hoạt động tập thể</td>
+              <td class="sub-header" data-day-subhdr="fri">Hoạt động tập thể</td>
             </tr>
             <tr>
               <td class="editable-td activity-td">
@@ -329,11 +343,11 @@
             <tr>
               <td rowspan="8" class="session-cell">Buổi chiều</td>
               <td rowspan="2" class="time-cell"><input class="time-input" data-time="afternoon_act" value="14h30 - 15h00" aria-label="Giờ hoạt động chiều" /></td>
-              <td class="sub-header">Hoạt động tổng hợp</td>
-              <td class="sub-header">Hoạt động tổng hợp</td>
-              <td class="sub-header">Hoạt động tổng hợp</td>
-              <td class="sub-header">Hoạt động tổng hợp</td>
-              <td class="sub-header">Hoạt động tập thể</td>
+              <td class="sub-header" data-day-subhdr="mon">Hoạt động tổng hợp</td>
+              <td class="sub-header" data-day-subhdr="tue">Hoạt động tổng hợp</td>
+              <td class="sub-header" data-day-subhdr="wed">Hoạt động tổng hợp</td>
+              <td class="sub-header" data-day-subhdr="thu">Hoạt động tổng hợp</td>
+              <td class="sub-header" data-day-subhdr="fri">Hoạt động tập thể</td>
             </tr>
             <tr>
               <td class="editable-td activity-td">
@@ -390,11 +404,11 @@
             <!-- Row 21-22: Playtime -->
             <tr>
               <td rowspan="2" class="time-cell"><input class="time-input" data-time="playtime" value="15h30 - 16h00" aria-label="Giờ chơi" /></td>
-              <td class="sub-header">Giờ chơi</td>
-              <td class="sub-header">Giờ chơi</td>
-              <td class="sub-header">Giờ chơi</td>
-              <td class="sub-header">Giờ chơi</td>
-              <td class="sub-header">Giờ chơi</td>
+              <td class="sub-header" data-day-subhdr="mon">Giờ chơi</td>
+              <td class="sub-header" data-day-subhdr="tue">Giờ chơi</td>
+              <td class="sub-header" data-day-subhdr="wed">Giờ chơi</td>
+              <td class="sub-header" data-day-subhdr="thu">Giờ chơi</td>
+              <td class="sub-header" data-day-subhdr="fri">Giờ chơi</td>
             </tr>
             <tr>
               <td class="editable-td"><textarea class="cell-textarea center-align" data-section="playtime" data-day="mon" rows="2" aria-label="Giờ chơi Thứ 2"></textarea></td>

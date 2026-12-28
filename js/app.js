@@ -41,6 +41,7 @@ const state = {
   selectedThemeIdx: 0,
   weekNumber: 1,
   drafts: {}, // { "<themeKey>::w<1..4>": planObject }
+  holidays: { mon: false, tue: false, wed: false, thu: false, fri: false },
   plan: null,
   syncPractice: true,
   filenameManuallyEdited: false,
@@ -69,6 +70,7 @@ const els = {
   selectTheme: $("selectTheme"),
   selectWeekNum: $("selectWeekNum"),
   weekButtons: Array.from(document.querySelectorAll(".week-btn")),
+  holidayButtons: Array.from(document.querySelectorAll(".holiday-btn")),
 
   inputClassName: $("inputClassName"),
   inputDateRange: $("inputDateRange"),
@@ -257,6 +259,54 @@ function syncWeekButtonsUI() {
     btn.classList.toggle("active", isActive);
     btn.setAttribute("aria-pressed", isActive ? "true" : "false");
   });
+}
+
+function normalizeHolidays(raw) {
+  const out = { mon: false, tue: false, wed: false, thu: false, fri: false };
+  if (!raw) return out;
+  if (Array.isArray(raw)) {
+    for (const d of DAYS) out[d] = raw.includes(d);
+    return out;
+  }
+  for (const d of DAYS) out[d] = Boolean(raw[d]);
+  return out;
+}
+
+function syncHolidaysUI() {
+  els.holidayButtons.forEach((btn) => {
+    const d = btn.dataset.holidayDay;
+    const isHol = Boolean(state.holidays[d]);
+    btn.classList.toggle("active", isHol);
+    btn.setAttribute("aria-pressed", isHol ? "true" : "false");
+  });
+
+  for (const d of DAYS) {
+    const isHol = Boolean(state.holidays[d]);
+    const th = document.querySelector(`th[data-day-th="${d}"]`);
+    if (th) th.classList.toggle("is-holiday-th", isHol);
+
+    document.querySelectorAll(`td[data-day-subhdr="${d}"]`).forEach((subTd) => {
+      subTd.classList.toggle("is-holiday-subhdr", isHol);
+    });
+
+    document.querySelectorAll(`textarea[data-day="${d}"]`).forEach((ta) => {
+      const td = ta.closest("td.editable-td");
+      if (!td) return;
+      td.classList.toggle("is-holiday-cell", isHol);
+      let overlay = td.querySelector(".holiday-overlay");
+      if (isHol) {
+        if (!overlay) {
+          overlay = document.createElement("div");
+          overlay.className = "holiday-overlay";
+          overlay.textContent = "NGHỈ LỄ";
+          td.appendChild(overlay);
+        }
+      } else if (overlay) {
+        overlay.remove();
+        autoResizeTextarea(ta);
+      }
+    });
+  }
 }
 
 function updateCurriculumGuidanceUI() {
@@ -581,6 +631,9 @@ function renderPlanToUI() {
     autoResizeTextarea(ta);
   });
 
+  state.holidays = normalizeHolidays(p.holidays);
+  syncHolidaysUI();
+
   updateSuggestedFilename();
 }
 
@@ -635,6 +688,7 @@ function collectCurrentPlanFromUI() {
       playtime: "Giờ chơi",
     },
     ...sectionData,
+    holidays: { ...state.holidays },
   };
 }
 
@@ -995,6 +1049,17 @@ function bindEvents() {
   });
   els.selectWeekNum.addEventListener("change", () => {
     switchToWeek(Number(els.selectWeekNum.value));
+  });
+
+  // Holiday toggles (5 buttons Mon-Fri, non-destructive + immediate draft save)
+  els.holidayButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const d = btn.dataset.holidayDay;
+      if (!DAYS.includes(d)) return;
+      state.holidays[d] = !state.holidays[d];
+      syncHolidaysUI();
+      saveCurrentDraft();
+    });
   });
 
   // Metadata live editing + auto-save

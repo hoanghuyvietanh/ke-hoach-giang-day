@@ -65,6 +65,34 @@ def _sanitize_sheet_name(name: str) -> str:
     return cleaned[:31] or "Sheet1"
 
 
+def _is_holiday(holidays: Any, day: str) -> bool:
+    if not holidays:
+        return False
+    if isinstance(holidays, (list, tuple, set)):
+        return day in holidays
+    if isinstance(holidays, dict):
+        return bool(holidays.get(day))
+    return False
+
+
+def _set_holiday_merged_pair(
+    ws: openpyxl.worksheet.worksheet.Worksheet,
+    top_row: int,
+    bottom_row: int,
+    col: int,
+    font: Font,
+    alignment: Alignment,
+    fill: PatternFill | None = None,
+) -> None:
+    ws.merge_cells(start_row=top_row, start_column=col, end_row=bottom_row, end_column=col)
+    top_cell = ws.cell(top_row, col, "NGHỈ LỄ")
+    top_cell.font = font
+    top_cell.alignment = alignment
+    if fill is not None:
+        top_cell.fill = fill
+        ws.cell(bottom_row, col).fill = fill
+
+
 def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[str, Any]) -> None:
     """Populate a single worksheet with exact Pori-Tuan1-MXTG.xlsx layout."""
     # Column widths
@@ -79,6 +107,7 @@ def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[
     afternoon_act = plan.get("afternoon_activities", {})
     ece_prac = plan.get("ece_practice", {})
     playtime = plan.get("playtime", {})
+    holidays = plan.get("holidays", {})
 
     # Fonts
     f_title = Font(name="Times New Roman", size=16, bold=True)
@@ -180,6 +209,10 @@ def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[
     ece_vn_vals = []
     for i, d in enumerate(DAYS):
         col = 3 + i
+        if _is_holiday(holidays, d):
+            _set_holiday_merged_pair(ws, 8, 9, col, f_11_b, al_cc, FILL_CREAM)
+            ece_vn_vals.append("NGHỈ LỄ")
+            continue
         c_hdr = ws.cell(8, col, ece_vn_title)
         c_hdr.font = f_10_b
         c_hdr.fill = FILL_CREAM
@@ -207,6 +240,10 @@ def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[
     ece_fg_vals = []
     for i, d in enumerate(DAYS):
         col = 3 + i
+        if _is_holiday(holidays, d):
+            _set_holiday_merged_pair(ws, 11, 12, col, f_11_b, al_cc, FILL_GREEN)
+            ece_fg_vals.append("NGHỈ LỄ")
+            continue
         c_hdr = ws.cell(11, col, ece_fg_title)
         c_hdr.font = f_10_b
         c_hdr.fill = FILL_GREEN
@@ -232,6 +269,10 @@ def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[
     m_vals = []
     for i, d in enumerate(DAYS):
         col = 3 + i
+        if _is_holiday(holidays, d):
+            _set_holiday_merged_pair(ws, 13, 14, col, f_11_b, al_cc, None)
+            m_vals.append("NGHỈ LỄ")
+            continue
         c_hdr = ws.cell(13, col, m_hdr)
         c_hdr.font = f_11_b
         c_hdr.alignment = al_cc
@@ -262,6 +303,10 @@ def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[
     af_vals = []
     for i, d in enumerate(DAYS):
         col = 3 + i
+        if _is_holiday(holidays, d):
+            _set_holiday_merged_pair(ws, 17, 18, col, f_11_b, al_cc, None)
+            af_vals.append("NGHỈ LỄ")
+            continue
         c_hdr = ws.cell(17, col, af_hdr_fri if d == "fri" else af_hdr_mt)
         c_hdr.font = f_11_b
         c_hdr.alignment = al_cc
@@ -287,6 +332,10 @@ def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[
     prac_vals = []
     for i, d in enumerate(DAYS):
         col = 3 + i
+        if _is_holiday(holidays, d):
+            _set_holiday_merged_pair(ws, 19, 20, col, f_11_b, al_cc, FILL_CREAM)
+            prac_vals.append("NGHỈ LỄ")
+            continue
         c_hdr = ws.cell(19, col, prac_hdr)
         c_hdr.font = f_10_b
         c_hdr.fill = FILL_PEACH
@@ -312,6 +361,10 @@ def _write_plan_to_sheet(ws: openpyxl.worksheet.worksheet.Worksheet, plan: dict[
     play_vals = []
     for i, d in enumerate(DAYS):
         col = 3 + i
+        if _is_holiday(holidays, d):
+            _set_holiday_merged_pair(ws, 21, 22, col, f_11_b, al_cc, FILL_WHITE)
+            play_vals.append("NGHỈ LỄ")
+            continue
         c_hdr = ws.cell(21, col, play_hdr)
         c_hdr.font = f_11_b
         c_hdr.alignment = al_cc

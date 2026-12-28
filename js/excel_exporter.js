@@ -56,6 +56,24 @@ function estimateRowHeight(texts, widths, fontSize = 10, minHeight = 26, factor 
   return Math.max(minHeight, Math.round((maxLines * fontSize * factor + 10) * 100) / 100);
 }
 
+function isHolidayDay(holidays, day) {
+  if (!holidays) return false;
+  if (Array.isArray(holidays)) return holidays.includes(day);
+  return Boolean(holidays[day]);
+}
+
+function setHolidayMergedPair(ws, topRow, bottomRow, col, fill = null) {
+  ws.mergeCells(topRow, col, bottomRow, col);
+  const topCell = ws.getRow(topRow).getCell(col);
+  topCell.value = "NGHỈ LỄ";
+  topCell.font = FONT_11_B;
+  topCell.alignment = AL_CC;
+  if (fill) {
+    topCell.fill = fill;
+    ws.getRow(bottomRow).getCell(col).fill = fill;
+  }
+}
+
 function writePlanToWorksheet(ws, plan) {
   ws.columns = COL_WIDTHS.map((width) => ({ width }));
 
@@ -67,6 +85,7 @@ function writePlanToWorksheet(ws, plan) {
   const afternoonAct = plan.afternoon_activities || {};
   const ecePrac = plan.ece_practice || {};
   const playtime = plan.playtime || {};
+  const holidays = plan.holidays || {};
 
   // Row 1: Title
   ws.mergeCells("A1:G1");
@@ -168,6 +187,11 @@ function writePlanToWorksheet(ws, plan) {
   const eceVnVals = [];
   DAYS.forEach((d, i) => {
     const col = 3 + i;
+    if (isHolidayDay(holidays, d)) {
+      setHolidayMergedPair(ws, 8, 9, col, FILL_CREAM);
+      eceVnVals.push("NGHỈ LỄ");
+      return;
+    }
     const cHdr = ws.getRow(8).getCell(col);
     cHdr.value = eceVnTitle;
     cHdr.font = FONT_10_B;
@@ -197,6 +221,11 @@ function writePlanToWorksheet(ws, plan) {
   const eceFgVals = [];
   DAYS.forEach((d, i) => {
     const col = 3 + i;
+    if (isHolidayDay(holidays, d)) {
+      setHolidayMergedPair(ws, 11, 12, col, FILL_GREEN);
+      eceFgVals.push("NGHỈ LỄ");
+      return;
+    }
     const cHdr = ws.getRow(11).getCell(col);
     cHdr.value = eceFgTitle;
     cHdr.font = FONT_10_B;
@@ -224,6 +253,11 @@ function writePlanToWorksheet(ws, plan) {
   const mVals = [];
   DAYS.forEach((d, i) => {
     const col = 3 + i;
+    if (isHolidayDay(holidays, d)) {
+      setHolidayMergedPair(ws, 13, 14, col, null);
+      mVals.push("NGHỈ LỄ");
+      return;
+    }
     const cHdr = ws.getRow(13).getCell(col);
     cHdr.value = mHdr;
     cHdr.font = FONT_11_B;
@@ -257,6 +291,11 @@ function writePlanToWorksheet(ws, plan) {
   const afVals = [];
   DAYS.forEach((d, i) => {
     const col = 3 + i;
+    if (isHolidayDay(holidays, d)) {
+      setHolidayMergedPair(ws, 17, 18, col, null);
+      afVals.push("NGHỈ LỄ");
+      return;
+    }
     const cHdr = ws.getRow(17).getCell(col);
     cHdr.value = d === "fri" ? afHdrFri : afHdrMt;
     cHdr.font = FONT_11_B;
@@ -284,6 +323,11 @@ function writePlanToWorksheet(ws, plan) {
   const pracVals = [];
   DAYS.forEach((d, i) => {
     const col = 3 + i;
+    if (isHolidayDay(holidays, d)) {
+      setHolidayMergedPair(ws, 19, 20, col, FILL_CREAM);
+      pracVals.push("NGHỈ LỄ");
+      return;
+    }
     const cHdr = ws.getRow(19).getCell(col);
     cHdr.value = pracHdr;
     cHdr.font = FONT_10_B;
@@ -311,6 +355,11 @@ function writePlanToWorksheet(ws, plan) {
   const playVals = [];
   DAYS.forEach((d, i) => {
     const col = 3 + i;
+    if (isHolidayDay(holidays, d)) {
+      setHolidayMergedPair(ws, 21, 22, col, FILL_WHITE);
+      playVals.push("NGHỈ LỄ");
+      return;
+    }
     const cHdr = ws.getRow(21).getCell(col);
     cHdr.value = playHdr;
     cHdr.font = FONT_11_B;

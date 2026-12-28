@@ -721,4 +721,5 @@ def build_default_week_plan(
         "afternoon_activities": afternoon_activities,
         "ece_practice": dict(vn_days),
         "playtime": playtime,
+        "holidays": {d: False for d in DAYS},
     }
