@@ -49,20 +49,29 @@ export function formatDateRangeVn(rawRange) {
 
 export function extractGsheetId(urlOrId) {
   const text = String(urlOrId || "").trim();
-  if (!text) throw new Error("Vui lòng nhập link Google Sheets.");
+  if (!text) throw new Error("Bạn chưa nhập link bảng tiếng Anh.");
   const m = text.match(/\/spreadsheets\/d\/([a-zA-Z0-9_-]+)/);
   if (m) return m[1];
   if (/^[a-zA-Z0-9_-]{20,}$/.test(text)) return text;
-  throw new Error("Không tìm thấy Spreadsheet ID hợp lệ trong link Google Sheets.");
+  throw new Error(
+    "Đường dẫn chưa đúng định dạng link Google Sheets. Hãy sao chép lại toàn bộ link rồi dán vào ô."
+  );
 }
 
 export async function fetchGsheetArrayBuffer(urlOrId) {
   const sheetId = extractGsheetId(urlOrId);
   const exportUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/export?format=xlsx`;
-  const resp = await fetch(exportUrl, { mode: "cors", credentials: "omit" });
+  let resp;
+  try {
+    resp = await fetch(exportUrl, { mode: "cors", credentials: "omit" });
+  } catch {
+    throw new Error(
+      "Không tải được link Google Sheets. Hãy kiểm tra lại kết nối mạng, đảm bảo link đã bật chia sẻ 'Bất kỳ ai có đường liên kết đều có thể xem', hoặc bấm 'Chọn file Excel từ máy'."
+    );
+  }
   if (!resp.ok) {
     throw new Error(
-      `Không thể tải Google Sheet (HTTP ${resp.status}). Hãy đảm bảo link chia sẻ chế độ 'Bất kỳ ai có đường liên kết đều có thể xem'.`
+      "Không mở được link Google Sheets. Hãy kiểm tra lại quyền chia sẻ công khai của link, hoặc tải file Excel về máy rồi bấm 'Chọn file Excel từ máy'."
     );
   }
   const ct = (resp.headers.get("content-type") || "").toLowerCase();
@@ -70,7 +79,7 @@ export async function fetchGsheetArrayBuffer(urlOrId) {
   const sig = new Uint8Array(buf.slice(0, 2));
   if (ct.includes("html") && !(sig[0] === 0x50 && sig[1] === 0x4b)) {
     throw new Error(
-      "Google Sheet trả về trang HTML thay vì file Excel. Hãy kiểm tra quyền chia sẻ công khai của link."
+      "Link Google Sheets chưa bật quyền xem công khai. Hãy mở chia sẻ 'Bất kỳ ai có đường liên kết đều có thể xem' hoặc bấm 'Chọn file Excel từ máy'."
     );
   }
   return buf;
@@ -311,9 +320,8 @@ export async function parseGsheetWorkbook(arrayBuffer) {
 // PORI .docx & .zip Client-Side Parser
 // ---------------------------------------------------------------------------
 
-export function detectSubjectCode(filename, headerText = "") {
-  const targetNoAcc = stripAccents(`${filename} ${headerText}`.toLowerCase());
-  if (targetNoAcc.includes("cxxh") || targetNoAcc.includes("cam xuc")) return "CXXH";
+function detectSubjectFromText(rawText) {
+  const targetNoAcc = stripAccents(String(rawText || "").toLowerCase());
   if (
     targetNoAcc.includes("ntst") ||
     targetNoAcc.includes("nghe thuat") ||
@@ -350,7 +358,16 @@ export function detectSubjectCode(filename, headerText = "") {
   ) {
     return "KH";
   }
+  if (targetNoAcc.includes("cxxh") || targetNoAcc.includes("cam xuc")) {
+    return "CXXH";
+  }
   return "OTHER";
+}
+
+export function detectSubjectCode(filename, headerText = "") {
+  const byName = detectSubjectFromText(filename);
+  if (byName !== "OTHER") return byName;
+  return detectSubjectFromText(headerText);
 }
 
 export function formatLessonForCell(subjectCode, subtype, title) {
@@ -497,9 +514,19 @@ export async function parseDocxArrayBuffer(arrayBuffer, filename) {
   };
 }
 
+export function makeThemeKey(meta, folderName) {
+  if (meta && meta.theme_number && meta.theme_number < 999) {
+    return `cd_${meta.theme_number}`;
+  }
+  const slug = stripAccents(String(folderName || (meta && meta.theme_name) || "chu_de").toLowerCase())
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  return `cd_custom_${slug || "1"}`;
+}
+
 export async function parseCurriculumFileList(fileList) {
   if (typeof window.JSZip === "undefined") {
-    throw new Error("Thư viện JSZip chưa tải xong.");
+    throw new Error("Trình duyệt chưa tải xong công cụ đọc giáo án. Hãy kiểm tra mạng và tải lại trang.");
   }
   const grouped = new Map();
 
@@ -562,8 +589,10 @@ export async function parseCurriculumFileList(fileList) {
     }
 
     if (Object.keys(subjects).length > 0) {
+      const stableKey = makeThemeKey(meta, folderName);
       themes.push({
-        id: `theme_${meta.theme_number}_${meta.abbrev}_${themes.length + 1}`,
+        key: stableKey,
+        id: stableKey,
         folder_name: folderName,
         theme_number: meta.theme_number,
         theme_name: meta.theme_name,

@@ -326,13 +326,8 @@ def format_date_range_vn(raw_range: str) -> str:
     return cleaned
 
 
-def detect_subject_code(filename: str, header_text: str = "") -> str:
-    """Identify one of the 6 Ivy Nordic subject codes from filename or document header."""
-    target = f"{filename} {header_text}".lower()
-    target_no_acc = _strip_accents(target)
-
-    if "cxxh" in target_no_acc or "cam xuc" in target_no_acc:
-        return "CXXH"
+def _detect_subject_from_text(raw_text: str) -> str:
+    target_no_acc = _strip_accents((raw_text or "").lower())
     if "ntst" in target_no_acc or "nghe thuat" in target_no_acc or "creative arts" in target_no_acc:
         return "NTST"
     if "tc va sk" in target_no_acc or "tcsk" in target_no_acc or "the chat" in target_no_acc or "physical" in target_no_acc:
@@ -343,7 +338,17 @@ def detect_subject_code(filename: str, header_text: str = "") -> str:
         return "NN"
     if re.search(r"\bkh\b", target_no_acc) or "khoa hoc" in target_no_acc or "science" in target_no_acc:
         return "KH"
+    if "cxxh" in target_no_acc or "cam xuc" in target_no_acc:
+        return "CXXH"
     return "OTHER"
+
+
+def detect_subject_code(filename: str, header_text: str = "") -> str:
+    """Identify subject code from filename first; only inspect header text if filename yields OTHER."""
+    by_name = _detect_subject_from_text(filename)
+    if by_name != "OTHER":
+        return by_name
+    return _detect_subject_from_text(header_text)
 
 
 def parse_docx_bytes(data: bytes, filename: str) -> dict[str, Any]:
