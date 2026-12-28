@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kế Hoạch Giảng Dạy — Ivy Nordic Excel Generator</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <line x1="3" y1="10" x2="21" y2="10" />
+          <line x1="9" y1="10" x2="9" y2="20" />
+        </svg>
+      </div>
+      <div>
+        <h1>Trình Tạo Kế Hoạch Giảng Dạy</h1>
+        <p class="subtitle">Kết hợp Google Sheets ECE &amp; Giáo án PORI (.docx) → Xuất Excel chuẩn mẫu</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnOpenCatalog" class="btn btn-ghost" type="button" title="Xem toàn bộ 8 tiết của 6 lĩnh vực">
+        📚 Kho tiết học
+      </button>
+      <button id="btnExportMulti" class="btn btn-secondary" type="button" title="Xuất cả 4 tuần của chủ đề thành 4 sheet trong 1 file Excel">
+        📑 Xuất 4 tuần (1 Excel)
+      </button>
+      <button id="btnExportZip" class="btn btn-secondary" type="button" title="Xuất 4 file Excel riêng lẻ nén thành file .zip">
+        📦 Xuất 4 file (.zip)
+      </button>
+      <button id="btnExportSingle" class="btn btn-primary" type="button">
+        ⬇ Xuất Excel Tuần này
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Toast / Status Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Configurable Input Sources -->
+    <section class="sources-grid" aria-label="Cấu hình nguồn dữ liệu đầu vào">
+      <!-- Card 1: Google Sheet ECE -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="step-badge">1</span>
+            <h2>Nguồn ECE (Google Sheets)</h2>
+          </div>
+          <span id="gsheetStatus" class="status-pill status-idle">Chưa tải</span>
+        </div>
+
+        <div class="field-group">
+          <label for="gsheetUrl">Link Google Sheets (có thể thay đổi)</label>
+          <div class="input-row">
+            <input
+              id="gsheetUrl"
+              type="text"
+              placeholder="https://docs.google.com/spreadsheets/d/.../htmlview"
+              autocomplete="off"
+            />
+            <button id="btnFetchGsheet" class="btn btn-accent" type="button">Tải link</button>
+          </div>
+          <div class="upload-inline">
+            <label class="file-link-btn">
+              <span>📄 Hoặc chọn file Excel (.xlsx) từ máy</span>
+              <input id="gsheetFileInput" type="file" accept=".xlsx,.xlsm" hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="select-row">
+          <div class="field-group">
+            <label for="selectEceTab">Sheet lớp (ECE)</label>
+            <select id="selectEceTab" disabled>
+              <option value="">-- Chưa có dữ liệu --</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="selectEceWeek">Tuần ECE</label>
+            <select id="selectEceWeek" disabled>
+              <option value="">-- Chưa có dữ liệu --</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: PORI Folder / DOCX -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="step-badge">2</span>
+            <h2>Nguồn Giáo án (Thư mục PORI / .docx)</h2>
+          </div>
+          <span id="poriStatus" class="status-pill status-idle">Chưa tải</span>
+        </div>
+
+        <div class="field-group">
+          <label for="poriDirPath">Đường dẫn thư mục cục bộ (có thể thay đổi)</label>
+          <div class="input-row">
+            <input
+              id="poriDirPath"
+              type="text"
+              placeholder="E:\MAY\PORI"
+              autocomplete="off"
+            />
+            <button id="btnScanPori" class="btn btn-accent" type="button">Quét thư mục</button>
+          </div>
+          <div class="upload-inline">
+            <label class="file-link-btn">
+              <span>📁 Chọn thư mục từ máy</span>
+              <input id="poriFolderInput" type="file" webkitdirectory directory multiple hidden />
+            </label>
+            <span class="divider">•</span>
+            <label class="file-link-btn">
+              <span>📎 Tải file .docx / .zip</span>
+              <input id="poriFilesInput" type="file" accept=".docx,.zip" multiple hidden />
+            </label>
+          </div>
+        </div>
+
+        <div class="select-row">
+          <div class="field-group">
+            <label for="selectTheme">Chủ đề</label>
+            <select id="selectTheme" disabled>
+              <option value="">-- Chưa có dữ liệu --</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="selectWeekNum">Tuần trong Chủ đề</label>
+            <select id="selectWeekNum">
+              <option value="1">Tuần 1 (Tiết 1 - 2)</option>
+              <option value="2">Tuần 2 (Tiết 3 - 4)</option>
+              <option value="3">Tuần 3 (Tiết 5 - 6)</option>
+              <option value="4">Tuần 4 (Tiết 7 - 8)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Metadata & Options Strip -->
+    <section class="card meta-card" aria-label="Thông tin lớp và xuất file">
+      <div class="meta-grid">
+        <div class="field-group">
+          <label for="inputClassName">Tên lớp</label>
+          <input id="inputClassName" type="text" value="Pori" />
+        </div>
+        <div class="field-group">
+          <label for="inputDateRange">Thời gian</label>
+          <input id="inputDateRange" type="text" placeholder="Từ ngày 28 tháng 12 Đến ngày 22 tháng 1." />
+        </div>
+        <div class="field-group">
+          <label for="inputThemeName">Tên chủ đề</label>
+          <input id="inputThemeName" type="text" placeholder="Mùa xuân thức giấc" />
+        </div>
+        <div class="field-group">
+          <label for="inputFileName">Tên file xuất (.xlsx)</label>
+          <input id="inputFileName" type="text" value="Pori-Tuan1-MXTG.xlsx" />
+        </div>
+      </div>
+
+      <div class="meta-toolbar">
+        <label class="checkbox-label">
+          <input id="chkSyncPractice" type="checkbox" checked />
+          <span>Tự động đồng bộ <strong>ECE Practice (15h00-15h30)</strong> theo <strong>ECE Ms. Quỳnh (8h30-9h00)</strong></span>
+        </label>
+        <div class="meta-actions">
+          <button id="btnAutoFill" class="btn btn-sm btn-outline" type="button">
+            ✨ Tự động điền lại theo Tuần
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live WYSIWYG Spreadsheet Preview & Editor -->
+    <section class="sheet-wrapper" aria-label="Xem trước và chỉnh sửa Kế hoạch giảng dạy">
+      <div class="sheet-toolbar">
+        <div class="sheet-hint">
+          💡 <strong>Chỉnh sửa trực tiếp trên bảng:</strong> Bấm vào bất kỳ ô nào để sửa chữ, hoặc bấm <strong>📚 Chọn tiết</strong> tại các ô Hoạt động tập thể / Hoạt động tổng hợp để đổi tiết từ 6 file .docx.
+        </div>
+      </div>
+
+      <div class="excel-canvas">
+        <table class="excel-table" id="scheduleTable">
+          <colgroup>
+            <col style="width: 7.5%" />
+            <col style="width: 10.5%" />
+            <col style="width: 16.4%" />
+            <col style="width: 16.4%" />
+            <col style="width: 16.4%" />
+            <col style="width: 17.4%" />
+            <col style="width: 15.4%" />
+          </colgroup>
+          <tbody>
+            <!-- Row 1: Title -->
+            <tr class="row-title">
+              <td colspan="7" class="no-border">
+                <input id="cellTitle" class="title-input" type="text" value="KẾ HOẠCH GIẢNG DẠY" />
+              </td>
+            </tr>
+
+            <!-- Row 2-3: Info + Class + Teachers -->
+            <tr>
+              <td colspan="6" rowspan="2" class="info-cell">
+                <div class="info-preview-line">
+                  <span id="previewWeekLabel">Tuần 1:</span>
+                  <span id="previewDateRange">Từ ngày 28 tháng 12 Đến ngày 22 tháng 1.</span>
+                </div>
+                <div class="info-preview-line">
+                  Chủ đề: <span id="previewThemeName">Mùa xuân thức giấc</span>
+                </div>
+              </td>
+              <td class="class-cell">
+                Lớp: <span id="previewClassName">Pori</span>
+              </td>
+            </tr>
+            <tr>
+              <td class="teachers-cell">
+                <div class="teachers-label">Giáo viên:</div>
+                <textarea id="cellTeachers" class="cell-textarea left-align" rows="3">1. Hoàng Nhật Hà
+2. Hoàng Thị Nam
+3. Lừu Thị Trà</textarea>
+              </td>
+            </tr>
+
+            <!-- Row 4: Day Headers -->
+            <tr class="row-yellow">
+              <th colspan="2">Thời gian</th>
+              <th>Thứ 2</th>
+              <th>Thứ 3</th>
+              <th>Thứ 4</th>
+              <th>Thứ 5</th>
+              <th>Thứ 6</th>
+            </tr>
+
+            <!-- Row 5: 7h00-7h30 -->
+            <tr>
+              <td rowspan="12" class="session-cell">Buổi sáng</td>
+              <td class="time-cell"><input class="time-input" data-time="welcome" value="7h00 - 7h30" /></td>
+              <td colspan="5" class="routine-cell">Đón trẻ &amp; vui chơi</td>
+            </tr>
+
+            <!-- Row 6: 7h30-7h45 -->
+            <tr>
+              <td class="time-cell"><input class="time-input" data-time="exercise" value="7h30 - 7h45" /></td>
+              <td colspan="5" class="routine-cell">Thể dục sáng</td>
+            </tr>
+
+            <!-- Row 7: 7h45-8h30 -->
+            <tr>
+              <td class="time-cell"><input class="time-input" data-time="breakfast" value="7h45 - 8h30" /></td>
+              <td colspan="5" class="routine-cell">Ăn sáng</td>
+            </tr>
+
+            <!-- Row 8-9: ECE VN Teacher (Cream) -->
+            <tr class="bg-cream">
+              <td rowspan="2" class="time-cell bg-cream"><input class="time-input" data-time="ece_vn" value="8h30 - 9h00" /></td>
+              <td colspan="5" class="sub-header-bar bg-cream">
+                <input id="hdrEceVn" class="hdr-input" value="ECE class with Ms. Quỳnh" />
+              </td>
+            </tr>
+            <tr class="bg-cream">
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_vn" data-day="mon" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_vn" data-day="tue" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_vn" data-day="wed" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_vn" data-day="thu" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_vn" data-day="fri" rows="4"></textarea></td>
+            </tr>
+
+            <!-- Row 10: 9h00-9h15 -->
+            <tr>
+              <td class="time-cell"><input class="time-input" data-time="snack_am" value="9h00 - 9h15" /></td>
+              <td colspan="5" class="routine-cell">Ăn bữa phụ</td>
+            </tr>
+
+            <!-- Row 11-12: ECE Foreign Teacher (Green) -->
+            <tr class="bg-green">
+              <td rowspan="2" class="time-cell bg-green"><input class="time-input" data-time="ece_foreign" value="9h15 - 9h45" /></td>
+              <td colspan="5" class="sub-header-bar bg-green">
+                <input id="hdrEceForeign" class="hdr-input" value="ECE class with Mr. Max" />
+              </td>
+            </tr>
+            <tr class="bg-green">
+              <td class="editable-td bg-green"><textarea class="cell-textarea left-align" data-section="ece_foreign" data-day="mon" rows="4"></textarea></td>
+              <td class="editable-td bg-green"><textarea class="cell-textarea left-align" data-section="ece_foreign" data-day="tue" rows="4"></textarea></td>
+              <td class="editable-td bg-green"><textarea class="cell-textarea left-align" data-section="ece_foreign" data-day="wed" rows="4"></textarea></td>
+              <td class="editable-td bg-green"><textarea class="cell-textarea left-align" data-section="ece_foreign" data-day="thu" rows="4"></textarea></td>
+              <td class="editable-td bg-green"><textarea class="cell-textarea left-align" data-section="ece_foreign" data-day="fri" rows="4"></textarea></td>
+            </tr>
+
+            <!-- Row 13-14: Morning Activities (Hoạt động tập thể) -->
+            <tr>
+              <td rowspan="2" class="time-cell"><input class="time-input" data-time="morning_act" value="9h45 - 10h15" /></td>
+              <td class="sub-header">Hoạt động tập thể</td>
+              <td class="sub-header">Hoạt động tập thể</td>
+              <td class="sub-header">Hoạt động tập thể</td>
+              <td class="sub-header">Hoạt động tập thể</td>
+              <td class="sub-header">Hoạt động tập thể</td>
+            </tr>
+            <tr>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <span class="subj-tag">NTST</span>
+                  <button type="button" class="pick-btn" data-pick-section="morning_activities" data-pick-day="mon" data-default-subj="NTST">📚 Chọn tiết</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="morning_activities" data-day="mon" rows="3"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <span class="subj-tag">KH</span>
+                  <button type="button" class="pick-btn" data-pick-section="morning_activities" data-pick-day="tue" data-default-subj="KH">📚 Chọn tiết</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="morning_activities" data-day="tue" rows="3"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <span class="subj-tag">TCSK</span>
+                  <button type="button" class="pick-btn" data-pick-section="morning_activities" data-pick-day="wed" data-default-subj="TCSK">📚 Chọn tiết</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="morning_activities" data-day="wed" rows="3"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <span class="subj-tag">CXXH</span>
+                  <button type="button" class="pick-btn" data-pick-section="morning_activities" data-pick-day="thu" data-default-subj="CXXH">📚 Chọn tiết</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="morning_activities" data-day="thu" rows="3"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <span class="subj-tag">Toán</span>
+                  <button type="button" class="pick-btn" data-pick-section="morning_activities" data-pick-day="fri" data-default-subj="TOAN">📚 Chọn tiết</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="morning_activities" data-day="fri" rows="3"></textarea>
+              </td>
+            </tr>
+
+            <!-- Row 15-16: Lunch & Afternoon meal -->
+            <tr>
+              <td class="time-cell"><input class="time-input" data-time="lunch_nap" value="10h15 - 13h50" /></td>
+              <td colspan="5" class="routine-cell">Vệ sinh - ăn trưa - ngủ trưa</td>
+            </tr>
+            <tr>
+              <td class="time-cell"><input class="time-input" data-time="afternoon_meal" value="13h50 - 14h30" /></td>
+              <td colspan="5" class="routine-cell">Ăn chiều</td>
+            </tr>
+
+            <!-- Row 17-18: Afternoon Activities -->
+            <tr>
+              <td rowspan="8" class="session-cell">Buổi chiều</td>
+              <td rowspan="2" class="time-cell"><input class="time-input" data-time="afternoon_act" value="14h30 - 15h00" /></td>
+              <td class="sub-header">Hoạt động tổng hợp</td>
+              <td class="sub-header">Hoạt động tổng hợp</td>
+              <td class="sub-header">Hoạt động tổng hợp</td>
+              <td class="sub-header">Hoạt động tổng hợp</td>
+              <td class="sub-header">Hoạt động tập thể</td>
+            </tr>
+            <tr>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="mon" data-pick-slot="N1" data-default-subj="CXXH">+ N1</button>
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="mon" data-pick-slot="N2" data-default-subj="KH">+ N2</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="afternoon_activities" data-day="mon" rows="4"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="tue" data-pick-slot="N1" data-default-subj="KH">+ N1</button>
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="tue" data-pick-slot="N2" data-default-subj="CXXH">+ N2</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="afternoon_activities" data-day="tue" rows="4"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="wed" data-pick-slot="N1" data-default-subj="NTST">+ N1</button>
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="wed" data-pick-slot="N2" data-default-subj="NN">+ N2</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="afternoon_activities" data-day="wed" rows="4"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="thu" data-pick-slot="N1" data-default-subj="NN">+ N1</button>
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="thu" data-pick-slot="N2" data-default-subj="NTST">+ N2</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="afternoon_activities" data-day="thu" rows="4"></textarea>
+              </td>
+              <td class="editable-td activity-td">
+                <div class="cell-tools">
+                  <button type="button" class="pick-btn" data-pick-section="afternoon_activities" data-pick-day="fri" data-default-subj="NN">📚 Chọn tiết</button>
+                </div>
+                <textarea class="cell-textarea center-align" data-section="afternoon_activities" data-day="fri" rows="4">Phòng thư viện.</textarea>
+              </td>
+            </tr>
+
+            <!-- Row 19-20: ECE Practice (Peach header + Cream body) -->
+            <tr class="bg-peach">
+              <td rowspan="2" class="time-cell bg-peach"><input class="time-input" data-time="ece_practice" value="15h00 - 15h30" /></td>
+              <td colspan="5" class="sub-header-bar bg-peach">
+                <input id="hdrEcePractice" class="hdr-input" value="ECE Practice" />
+              </td>
+            </tr>
+            <tr class="bg-cream">
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_practice" data-day="mon" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_practice" data-day="tue" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_practice" data-day="wed" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_practice" data-day="thu" rows="4"></textarea></td>
+              <td class="editable-td bg-cream"><textarea class="cell-textarea center-align" data-section="ece_practice" data-day="fri" rows="4"></textarea></td>
+            </tr>
+
+            <!-- Row 21-22: Playtime -->
+            <tr>
+              <td rowspan="2" class="time-cell"><input class="time-input" data-time="playtime" value="15h30 - 16h00" /></td>
+              <td class="sub-header">Giờ chơi</td>
+              <td class="sub-header">Giờ chơi</td>
+              <td class="sub-header">Giờ chơi</td>
+              <td class="sub-header">Giờ chơi</td>
+              <td class="sub-header">Giờ chơi</td>
+            </tr>
+            <tr>
+              <td class="editable-td"><textarea class="cell-textarea center-align" data-section="playtime" data-day="mon" rows="2"></textarea></td>
+              <td class="editable-td"><textarea class="cell-textarea center-align" data-section="playtime" data-day="tue" rows="2"></textarea></td>
+              <td class="editable-td"><textarea class="cell-textarea center-align" data-section="playtime" data-day="wed" rows="2"></textarea></td>
+              <td class="editable-td"><textarea class="cell-textarea center-align" data-section="playtime" data-day="thu" rows="2"></textarea></td>
+              <td class="editable-td"><textarea class="cell-textarea center-align" data-section="playtime" data-day="fri" rows="2"></textarea></td>
+            </tr>
+
+            <!-- Row 23-24: PM Snack & Dismissal -->
+            <tr>
+              <td class="time-cell"><input class="time-input" data-time="snack_pm" value="16h00 - 16h15" /></td>
+              <td colspan="5" class="routine-cell">Ăn phụ chiều</td>
+            </tr>
+            <tr>
+              <td class="time-cell"><input class="time-input" data-time="dismissal" value="16h15 - 17h30" /></td>
+              <td colspan="5" class="routine-cell">Vệ sinh - Chơi tự do - Trả trẻ</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Lesson Picker / Catalog Modal -->
+  <div id="lessonModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">Chọn tiết học từ giáo án</h3>
+          <p id="modalSubtitle" class="modal-sub">Bấm vào một tiết để chèn vào ô đã chọn</p>
+        </div>
+        <button id="btnCloseModal" class="btn-icon" type="button" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-tabs" id="modalSubjectTabs"></div>
+      <div class="modal-body" id="modalLessonList"></div>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

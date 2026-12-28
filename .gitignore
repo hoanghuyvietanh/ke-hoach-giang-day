@@ -1,0 +1,19 @@
+# Exclude private curriculum data and sample files
+PORI/
+PORI.zip
+*.docx
+*.xlsx
+*.xlsm
+*.zip
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
